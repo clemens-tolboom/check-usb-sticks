@@ -181,6 +181,96 @@ For 8 sticks, use this sequence:
 6. benchmark the sticks that pass integrity testing
 7. summarize results in a table
 
+## Scripts
+
+Two macOS helper scripts are included under `scripts/`.
+
+### `scripts/mac-list-usb-memory-devices.sh`
+
+Purpose:
+
+- quick discovery of attached USB storage devices
+- no sudo required
+- no verification and no writes
+- prints disk identifier, protocol, size, filesystem, mount status, and device name
+
+Usage:
+
+```bash
+./scripts/mac-list-usb-memory-devices.sh
+```
+
+Best use:
+
+- run this before the inspection scripts
+- use it to identify which `diskN` values belong to your USB sticks
+
+### `scripts/mac-usb-inspect.sh`
+
+Purpose:
+
+- safe first-pass inventory
+- no sudo required
+- no write operations
+- collects USB bus, `diskutil`, mount, and capacity details
+
+Usage:
+
+```bash
+./scripts/mac-usb-inspect.sh
+./scripts/mac-usb-inspect.sh disk4 disk7
+```
+
+Output:
+
+- writes a timestamped report directory under `./reports/`
+- creates one summary file plus one file per inspected disk
+
+Best use:
+
+- run this first on all 8 sticks
+- use it to identify filesystem type, mount state, and obvious mismatches
+
+### `scripts/mac-sudo-usb-inspect.sh`
+
+Purpose:
+
+- deeper non-destructive inspection
+- requires sudo
+- adds `verifyDisk`, GPT map inspection, mounted volume verification, and recent disk arbitration logs
+
+Usage:
+
+```bash
+sudo ./scripts/mac-sudo-usb-inspect.sh
+sudo ./scripts/mac-sudo-usb-inspect.sh disk4 disk7
+```
+
+Output:
+
+- writes a timestamped report directory under `./reports/`
+- creates one summary file plus one file per inspected disk
+
+Best use:
+
+- run this on sticks that look suspicious in the non-sudo pass
+- use it when a stick fails to mount, reports odd partitions, or may have filesystem damage
+
+### Report Location
+
+By default, both scripts write into `./reports/`. You can override that location:
+
+```bash
+USB_REPORT_DIR="$HOME/usb-reports" ./scripts/mac-usb-inspect.sh
+sudo USB_REPORT_DIR="$HOME/usb-reports" ./scripts/mac-sudo-usb-inspect.sh
+```
+
+### Safety
+
+- both scripts are read-only in intent
+- neither script performs erase, format, repair, or full-capacity write tests
+- the sudo version verifies disks and mounted volumes, which can take time on damaged media
+
 ## Important Safety Note
 
 Do not run full-capacity write tests until a stick is confirmed empty or you explicitly accept data loss. Those tests are the most reliable way to detect fake size, but they are destructive by design.
