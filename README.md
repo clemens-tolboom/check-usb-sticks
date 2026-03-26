@@ -1,6 +1,6 @@
-# USB Stick Validation on macOS
+# USB Stick Validation
 
-This repo documents a practical workflow for checking USB sticks on a Mac for four common problems:
+This repo documents a practical workflow for checking USB sticks on macOS, Linux, and Windows for four common problems:
 
 - poor speed
 - hardware or filesystem damage
@@ -9,9 +9,16 @@ This repo documents a practical workflow for checking USB sticks on a Mac for fo
 
 The current situation:
 
-- host system: macOS
+- primary host system right now: macOS
 - devices: 8 USB sticks
 - data state: unknown, so destructive tests must be delayed until each stick is confirmed empty or safe to erase
+
+## Repository Layout
+
+- `scripts/macos/` for macOS discovery and inspection scripts
+- `scripts/linux/` for Linux discovery and inspection scripts
+- `scripts/windows/` for Windows PowerShell discovery and inspection scripts
+- `reports/` for generated output
 
 ## Problem Space
 
@@ -183,21 +190,21 @@ For 8 sticks, use this sequence:
 
 ## Scripts
 
-Two macOS helper scripts are included under `scripts/`.
+### macOS
 
-### `scripts/mac-list-usb-memory-devices.sh`
+#### `scripts/macos/mac-list-usb-memory-devices.sh`
 
 Purpose:
 
 - quick discovery of attached USB storage devices
 - no sudo required
 - no verification and no writes
-- prints disk identifier, protocol, size, filesystem, mount status, and device name
+- prints disk identifier, protocol, negotiated USB speed, size, block size, filesystem, mount status, and device name
 
 Usage:
 
 ```bash
-./scripts/mac-list-usb-memory-devices.sh
+./scripts/macos/mac-list-usb-memory-devices.sh
 ```
 
 Best use:
@@ -205,7 +212,7 @@ Best use:
 - run this before the inspection scripts
 - use it to identify which `diskN` values belong to your USB sticks
 
-### `scripts/mac-usb-inspect.sh`
+#### `scripts/macos/mac-usb-inspect.sh`
 
 Purpose:
 
@@ -217,8 +224,8 @@ Purpose:
 Usage:
 
 ```bash
-./scripts/mac-usb-inspect.sh
-./scripts/mac-usb-inspect.sh disk4 disk7
+./scripts/macos/mac-usb-inspect.sh
+./scripts/macos/mac-usb-inspect.sh disk4 disk7
 ```
 
 Output:
@@ -231,7 +238,7 @@ Best use:
 - run this first on all 8 sticks
 - use it to identify filesystem type, mount state, and obvious mismatches
 
-### `scripts/mac-sudo-usb-inspect.sh`
+#### `scripts/macos/mac-sudo-usb-inspect.sh`
 
 Purpose:
 
@@ -242,8 +249,8 @@ Purpose:
 Usage:
 
 ```bash
-sudo ./scripts/mac-sudo-usb-inspect.sh
-sudo ./scripts/mac-sudo-usb-inspect.sh disk4 disk7
+sudo ./scripts/macos/mac-sudo-usb-inspect.sh
+sudo ./scripts/macos/mac-sudo-usb-inspect.sh disk4 disk7
 ```
 
 Output:
@@ -261,8 +268,8 @@ Best use:
 By default, both scripts write into `./reports/`. You can override that location:
 
 ```bash
-USB_REPORT_DIR="$HOME/usb-reports" ./scripts/mac-usb-inspect.sh
-sudo USB_REPORT_DIR="$HOME/usb-reports" ./scripts/mac-sudo-usb-inspect.sh
+USB_REPORT_DIR="$HOME/usb-reports" ./scripts/macos/mac-usb-inspect.sh
+sudo USB_REPORT_DIR="$HOME/usb-reports" ./scripts/macos/mac-sudo-usb-inspect.sh
 ```
 
 ### Safety
@@ -270,6 +277,76 @@ sudo USB_REPORT_DIR="$HOME/usb-reports" ./scripts/mac-sudo-usb-inspect.sh
 - both scripts are read-only in intent
 - neither script performs erase, format, repair, or full-capacity write tests
 - the sudo version verifies disks and mounted volumes, which can take time on damaged media
+
+### Linux
+
+#### `scripts/linux/linux-list-usb-memory-devices.sh`
+
+Purpose:
+
+- list USB block devices seen by Linux
+- show negotiated USB speed, size, logical block size, filesystem, mountpoint, and model
+- optionally show storage-like USB bus devices from `lsusb`
+
+Usage:
+
+```bash
+./scripts/linux/linux-list-usb-memory-devices.sh
+```
+
+#### `scripts/linux/linux-usb-inspect.sh`
+
+Purpose:
+
+- collect non-destructive Linux inspection reports
+- capture `lsblk`, `blkid`, `udevadm`, `fdisk`, and recent kernel messages
+
+Usage:
+
+```bash
+./scripts/linux/linux-usb-inspect.sh
+./scripts/linux/linux-usb-inspect.sh sdb sdc
+```
+
+Notes:
+
+- some commands are more useful with `sudo`
+- the script does not erase or repair disks
+
+### Windows
+
+#### `scripts/windows/windows-list-usb-memory-devices.ps1`
+
+Purpose:
+
+- list USB disks from Windows storage cmdlets
+- show negotiated or reported link speed, size, logical sector size, filesystem, drive letter, and friendly label
+- also show USB-visible storage-like PnP devices
+
+Usage:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\windows\windows-list-usb-memory-devices.ps1
+```
+
+#### `scripts/windows/windows-usb-inspect.ps1`
+
+Purpose:
+
+- collect non-destructive Windows inspection reports
+- capture `Get-Disk`, `Get-Partition`, `Get-Volume`, PnP details, and recent storage-related events
+
+Usage:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\windows\windows-usb-inspect.ps1
+powershell -ExecutionPolicy Bypass -File .\scripts\windows\windows-usb-inspect.ps1 Disk2 Disk3
+```
+
+Notes:
+
+- reports are written under `reports\windows-*`
+- run PowerShell as Administrator for the most complete output
 
 ## Important Safety Note
 
